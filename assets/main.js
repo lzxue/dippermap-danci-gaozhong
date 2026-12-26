@@ -69,6 +69,28 @@
   }
   function lsSet(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) { /* ignore */ } }
 
+  /* 核心词（课标词汇表标记） */
+  var K_CORE_ONLY = 'ww_core_only';
+  function isCore(w) { return !!w && w.core === 1; }
+  function coreOnlyOn() { return lsGet(K_CORE_ONLY, false) === true; }
+  function setCoreOnly(on) { lsSet(K_CORE_ONLY, !!on); }
+  function filterCore(words) { return coreOnlyOn() ? words.filter(function (w) { return w.core === 1; }) : words; }
+  function coreCount(words) { var n = 0; for (var i = 0; i < words.length; i++) if (words[i].core === 1) n++; return n; }
+  function findWordObj(v, en) {
+    for (var i = 0; i < v.units.length; i++) {
+      var ws = v.units[i].words;
+      for (var j = 0; j < ws.length; j++) if (ws[j].en === en) return ws[j];
+    }
+    return null;
+  }
+  function coreToggleCard() {
+    var on = coreOnlyOn();
+    return '<button type="button" data-act="core-toggle" class="mt-4 flex w-full items-center justify-between rounded-2xl border border-[#E7E2DA] bg-white p-4 text-left transition active:scale-[0.99]"><div class="flex min-w-0 items-center gap-3"><span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FBF6E9] text-[#B07B1F]"><span class="material-icons text-[22px]">star</span></span><div class="min-w-0"><p class="text-[14px] font-semibold text-[#1F2933]">只背核心词</p><p class="text-[11px] text-[#9A9386]">' + (on ? '已开启：学习、测验、听写只出课标核心词' : '开启后只出课标核心词，关闭恢复全量词表') + '</p></div></div><span class="relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition ' + (on ? 'bg-[#6B4FA0]' : 'bg-[#D8D2C6]') + '"><span class="inline-block h-5 w-5 transform rounded-full bg-white shadow transition ' + (on ? 'translate-x-5' : 'translate-x-0.5') + '"></span></span></button>';
+  }
+  function renderNoCore() {
+    return '<div class="flex min-h-full flex-col items-center justify-center px-8 py-10"><span class="material-icons text-[52px] text-[#C9C2B4]">star_border</span><p class="mt-4 text-[16px] font-semibold text-[#1F2933]">这个范围没有核心词</p><p class="mt-1.5 text-center text-[13px] leading-relaxed text-[#6B7280]">当前开启了「只背核心词」，该范围内没有课标核心词，可关闭开关恢复全量词表。</p><button type="button" data-act="core-toggle" class="mt-6 rounded-xl bg-[#6B4FA0] px-6 py-2.5 text-[13px] font-semibold text-white transition active:scale-[0.98]">关闭只背核心词</button></div>';
+  }
+
   /* 错词本 */
   function allWrong() { return lsGet(K_WRONG, []); }
   function getWrong(volumeId) {
@@ -194,6 +216,7 @@
       h += '</div></div>';
     });
     h += '</div>';
+    h += coreToggleCard();
     h += '<div class="mt-6 rounded-2xl border border-[#E7E2DA] bg-white p-4">';
     h += '<p class="text-[13px] font-semibold text-[#1F2933]">使用小贴士</p>';
     h += '<ul class="mt-2 space-y-1.5 text-[12px] leading-relaxed text-[#6B7280]">';
@@ -224,9 +247,10 @@
     h += '<div class="flex items-end justify-between"><div><p class="text-[12px] text-[#8A8378]">本册进度</p><p class="mt-1 text-[26px] font-bold leading-none text-[#1F2933]">' + learned + '<span class="text-[14px] font-medium text-[#9A9386]"> / ' + total + ' 词</span></p></div>';
     h += '<div class="text-right"><p class="text-[12px] text-[#8A8378]">测验正确率</p><p class="mt-1 text-[22px] font-bold leading-none text-[#6B4FA0]">' + rate + '%</p></div></div>';
     h += '<div class="mt-3 h-2 overflow-hidden rounded-full bg-[#F0EDE6]">' + progressTrack(total > 0 ? learned / total * 100 : 0) + '</div>';
-    h += '<p class="mt-2 text-[11px] text-[#9A9386]">已测验 ' + quizzed + ' 个 · 已掌握（测验答对）' + correct + ' 个</p></div>';
+    h += '<p class="mt-2 text-[11px] text-[#9A9386]">已测验 ' + quizzed + ' 个 · 已掌握（测验答对）' + correct + ' 个 · 核心词 ' + coreCount(allWords) + ' 个</p></div>';
     h += '<button type="button" data-act="vol-quiz" class="mt-4 flex w-full items-center gap-3 rounded-2xl bg-[#1F2933] p-4 text-left transition active:scale-[0.99]"><span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/15 text-[#F5E9D7]"><span class="material-icons text-[24px]">fact_check</span></span><span class="min-w-0 flex-1"><span class="block text-[14px] font-bold text-white">全册单词总测验</span><span class="mt-0.5 block text-[11px] text-white/70">本册 ' + total + ' 个单词混在一起测一遍，检验整册掌握情况</span></span><span class="material-icons shrink-0 text-[20px] text-white/70">chevron_right</span></button>';
     h += '<button type="button" data-act="vol-dictation" class="mt-3 flex w-full items-center gap-3 rounded-2xl border border-[#B9D8C9] bg-[#EFF7F2] p-4 text-left transition active:scale-[0.99]"><span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#6B4FA0] text-white"><span class="material-icons text-[24px]">hearing</span></span><span class="min-w-0 flex-1"><span class="block text-[14px] font-bold text-[#1F2933]">全册单词听写</span><span class="mt-0.5 block text-[11px] text-[#6B4FA0]">听发音写单词，检验整册拼写掌握情况</span></span><span class="material-icons shrink-0 text-[20px] text-[#6B4FA0]">chevron_right</span></button>';
+    h += coreToggleCard();
     h += '<p class="mt-6 text-[13px] font-semibold text-[#1F2933]">单元列表</p>';
     h += '<div class="mt-2.5 flex flex-col gap-2.5">';
     v.units.forEach(function (u) {
@@ -234,7 +258,7 @@
       var uLearned = prog.filter(function (p) { return p.unitId === u.id && p.studied === 1; }).length;
       var pct = uTotal > 0 ? Math.round(uLearned / uTotal * 100) : 0;
       h += '<div class="rounded-2xl border border-[#E7E2DA] bg-white p-3.5">';
-      h += '<div class="flex items-center justify-between"><div class="min-w-0"><p class="truncate text-[14px] font-semibold text-[#1F2933]">' + esc(u.name) + '</p><p class="mt-0.5 text-[11px] text-[#9A9386]">' + uTotal + ' 个单词</p></div><p class="text-[12px] font-medium text-[#6B4FA0]">' + uLearned + '/' + uTotal + '</p></div>';
+      h += '<div class="flex items-center justify-between"><div class="min-w-0"><p class="truncate text-[14px] font-semibold text-[#1F2933]">' + esc(u.name) + '</p><p class="mt-0.5 text-[11px] text-[#9A9386]">' + uTotal + ' 个单词 · 核心 ' + coreCount(u.words) + '</p></div><p class="text-[12px] font-medium text-[#6B4FA0]">' + uLearned + '/' + uTotal + '</p></div>';
       h += '<div class="mt-2 h-1.5 overflow-hidden rounded-full bg-[#F0EDE6]"><div class="h-full rounded-full bg-[#6B4FA0]/70 transition-all duration-300" style="width:' + pct + '%"></div></div>';
       h += '<div class="mt-3 flex gap-2">';
       h += '<button type="button" data-act="unit-learn" data-unit="' + esc(u.id) + '" class="flex flex-1 items-center justify-center gap-1 rounded-xl bg-[#1F2933] py-2.5 text-[12px] font-semibold text-white transition active:scale-[0.98]"><span class="material-icons text-[15px]">style</span>学单词</button>';
@@ -256,7 +280,8 @@
   function renderLearn(v, unit) {
     if (!learnState) learnState = initLearnState(unit);
     var s = learnState;
-    var words = unit.words;
+    var words = filterCore(unit.words);
+    if (words.length === 0) return renderNoCore();
     var w = words[s.idx];
     if (s.done) {
       var h = '<div class="flex min-h-full flex-col items-center justify-center px-8 py-10">';
@@ -281,7 +306,7 @@
     h += '<span class="cute-float-slow pointer-events-none absolute bottom-24 left-4 text-[20px]" aria-hidden="true">🍭</span>';
     h += '<span class="cute-float pointer-events-none absolute bottom-10 right-3 text-[18px]" aria-hidden="true">🎈</span>';
     h += '<span class="pointer-events-none absolute -right-3 -top-3 h-16 w-16 rounded-full bg-white/50 blur-sm" aria-hidden="true"></span>';
-    h += '<div class="flex w-full items-center justify-between"><span class="rounded-full border-2 border-dashed px-2.5 py-1 text-[11px] font-bold ' + (s.revealed ? 'border-[#C2703D] bg-[#FBF3EC] text-[#C2703D]' : 'border-[#E0B36A] bg-white text-[#A67B2E]') + '">' + (s.revealed ? '🎉 单词讲解' : '🤔 先想一想') + '</span>' + (d ? '<span class="cute-wiggle rounded-full bg-white px-2.5 py-1 text-[11px] font-bold text-[#6B4FA0] shadow-sm">' + esc(d.pos) + '</span>' : '') + '</div>';
+    h += '<div class="flex w-full items-center justify-between"><span class="rounded-full border-2 border-dashed px-2.5 py-1 text-[11px] font-bold ' + (s.revealed ? 'border-[#C2703D] bg-[#FBF3EC] text-[#C2703D]' : 'border-[#E0B36A] bg-white text-[#A67B2E]') + '">' + (s.revealed ? '🎉 单词讲解' : '🤔 先想一想') + '</span>' + (d ? '<span class="cute-wiggle rounded-full bg-white px-2.5 py-1 text-[11px] font-bold text-[#6B4FA0] shadow-sm">' + esc(d.pos) + '</span>' : '') + (isCore(w) ? coreBadge() : '') + '</div>';
     if (d && d.emoji) {
       h += '<div class="cute-float-slow mt-5 flex h-28 w-28 items-center justify-center rounded-full border-[5px] border-white bg-gradient-to-b from-[#FFF9EC] to-[#FFE3B8] shadow-[0_6px_16px_rgba(199,142,74,0.28)]"><span class="text-[64px] leading-none drop-shadow-sm" aria-hidden="true">' + d.emoji + '</span></div>';
     } else {
@@ -337,10 +362,11 @@
     h += '<button type="button" data-act="hub-volumequiz" class="mt-4 flex w-full items-center gap-3 rounded-2xl bg-[#1F2933] p-4 text-left transition active:scale-[0.99]"><span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/15 text-[#F5E9D7]"><span class="material-icons text-[24px]">fact_check</span></span><span class="min-w-0 flex-1"><span class="block text-[14px] font-bold text-white">全册单词总测验</span><span class="mt-0.5 block text-[11px] text-white/70">整册单词混在一起测一遍，检验整册掌握情况</span></span><span class="material-icons shrink-0 text-[20px] text-white/70">chevron_right</span></button>';
     h += '<button type="button" data-act="hub-volumedictation" class="mt-3 flex w-full items-center gap-3 rounded-2xl border border-[#B9D8C9] bg-[#EFF7F2] p-4 text-left transition active:scale-[0.99]"><span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#6B4FA0] text-white"><span class="material-icons text-[24px]">hearing</span></span><span class="min-w-0 flex-1"><span class="block text-[14px] font-bold text-[#1F2933]">全册单词听写</span><span class="mt-0.5 block text-[11px] text-[#6B4FA0]">听发音写单词，整册单词逐一听写一遍</span></span><span class="material-icons shrink-0 text-[20px] text-[#6B4FA0]">chevron_right</span></button>';
     h += '<button type="button" data-act="hub-wrongreview"' + (wrong.length === 0 ? ' disabled' : '') + ' class="mt-3 flex w-full items-center gap-3 rounded-2xl border border-[#E7E2DA] bg-white p-4 text-left transition active:scale-[0.99] disabled:opacity-50"><span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#FBF3EC] text-[#C2703D]"><span class="material-icons text-[24px]">replay</span></span><span class="min-w-0 flex-1"><span class="block text-[14px] font-semibold text-[#1F2933]">错词复习</span><span class="mt-0.5 block text-[11px] text-[#9A9386]">' + (wrong.length > 0 ? '本册有 ' + wrong.length + ' 个错词待复习' : '本册还没有错词') + '</span></span><span class="material-icons shrink-0 text-[18px] text-[#8A8378]">chevron_right</span></button>';
+    h += coreToggleCard();
     h += '<p class="mt-6 text-[13px] font-semibold text-[#1F2933]">单元测验</p>';
     h += '<div class="mt-2.5 flex flex-col gap-2.5">';
     v.units.forEach(function (u) {
-      h += '<div class="flex items-center justify-between rounded-2xl border border-[#E7E2DA] bg-white p-3.5"><div class="min-w-0"><p class="truncate text-[14px] font-semibold text-[#1F2933]">' + esc(u.name) + '</p><p class="mt-0.5 text-[11px] text-[#9A9386]">' + u.words.length + ' 个单词</p></div><div class="flex shrink-0 gap-1.5">';
+      h += '<div class="flex items-center justify-between rounded-2xl border border-[#E7E2DA] bg-white p-3.5"><div class="min-w-0"><p class="truncate text-[14px] font-semibold text-[#1F2933]">' + esc(u.name) + '</p><p class="mt-0.5 text-[11px] text-[#9A9386]">' + u.words.length + ' 个单词 · 核心 ' + coreCount(u.words) + '</p></div><div class="flex shrink-0 gap-1.5">';
       h += '<button type="button" data-act="hub-unit-dictation" data-unit="' + esc(u.id) + '" class="flex shrink-0 items-center gap-1 rounded-xl border border-[#B9D8C9] bg-[#EFF7F2] px-3 py-2 text-[13px] font-semibold text-[#6B4FA0] transition active:scale-[0.98]"><span class="material-icons text-[16px]">hearing</span>听写</button>';
       h += '<button type="button" data-act="hub-unit-quiz" data-unit="' + esc(u.id) + '" class="flex shrink-0 items-center gap-1 rounded-xl bg-[#1F2933] px-4 py-2 text-[13px] font-semibold text-white transition active:scale-[0.98]"><span class="material-icons text-[16px]">quiz</span>测验</button>';
       h += '</div></div>';
@@ -518,6 +544,7 @@
     var wrong = allWrong();
     var records = allRecords();
     var totalWords = VOLUMES.reduce(function (a, v) { return a + v.units.reduce(function (b, u) { return b + u.words.length; }, 0); }, 0);
+    var totalCore = VOLUMES.reduce(function (a, v) { return a + v.units.reduce(function (b, u) { return b + coreCount(u.words); }, 0); }, 0);
     var learned = prog.filter(function (p) { return p.studied === 1; }).length;
     var quizCount = records.length;
     var avgRate = records.length > 0 ? Math.round(records.reduce(function (a, r) { return a + r.rate; }, 0) / records.length) : 0;
@@ -530,6 +557,7 @@
     h += '<div class="rounded-2xl border border-[#E7E2DA] bg-white p-4"><div class="flex items-center gap-1.5"><span class="material-icons text-[18px] text-[#C2703D]">bookmark</span><p class="text-[11px] text-[#8A8378]">错词数</p></div><p class="mt-1.5 text-[24px] font-bold leading-none text-[#1F2933]">' + wrong.length + '</p></div>';
     h += '<div class="rounded-2xl border border-[#E7E2DA] bg-white p-4"><div class="flex items-center gap-1.5"><span class="material-icons text-[18px] text-[#6B4FA0]">insights</span><p class="text-[11px] text-[#8A8378]">测验次数</p></div><p class="mt-1.5 text-[24px] font-bold leading-none text-[#1F2933]">' + quizCount + '</p></div>';
     h += '<div class="rounded-2xl border border-[#E7E2DA] bg-white p-4"><div class="flex items-center gap-1.5"><span class="material-icons text-[18px] text-[#C2703D]">trending_up</span><p class="text-[11px] text-[#8A8378]">平均正确率</p></div><p class="mt-1.5 text-[24px] font-bold leading-none text-[#1F2933]">' + avgRate + '%</p></div>';
+    h += '<div class="rounded-2xl border border-[#E7E2DA] bg-white p-4"><div class="flex items-center gap-1.5"><span class="material-icons text-[18px] text-[#6B4FA0]">star</span><p class="text-[11px] text-[#8A8378]">课标核心词</p></div><p class="mt-1.5 text-[24px] font-bold leading-none text-[#1F2933]">' + totalCore + '<span class="text-[13px] font-medium text-[#9A9386]"> 个</span></p></div>';
     h += '</div>';
     h += '<p class="mt-6 text-[13px] font-semibold text-[#1F2933]">分册进度</p>';
     h += '<div class="mt-2.5 flex flex-col gap-2.5">';
@@ -539,7 +567,7 @@
       var wn = wrong.filter(function (w) { return w.volumeId === v.id; }).length;
       var qn = records.filter(function (r) { return r.volumeId === v.id; }).length;
       h += '<div class="rounded-2xl border border-[#E7E2DA] bg-white p-3.5">';
-      h += '<div class="flex items-center justify-between"><div class="min-w-0"><p class="text-[14px] font-semibold text-[#1F2933]">' + esc(v.label) + '</p><p class="mt-0.5 text-[11px] text-[#9A9386]">已学 ' + l + '/' + total + ' · 错词 ' + wn + ' · 测验 ' + qn + ' 次</p></div><div class="flex shrink-0 gap-1.5">';
+      h += '<div class="flex items-center justify-between"><div class="min-w-0"><p class="text-[14px] font-semibold text-[#1F2933]">' + esc(v.label) + '</p><p class="mt-0.5 text-[11px] text-[#9A9386]">已学 ' + l + '/' + total + ' · 核心 ' + v.units.reduce(function (a, u2) { return a + coreCount(u2.words); }, 0) + ' · 错词 ' + wn + ' · 测验 ' + qn + ' 次</p></div><div class="flex shrink-0 gap-1.5">';
       h += '<button type="button" data-act="mine-wrong" data-id="' + esc(v.id) + '" class="flex items-center gap-0.5 rounded-lg bg-[#FBF3EC] px-2.5 py-1.5 text-[11px] font-semibold text-[#C2703D] transition active:scale-95"><span class="material-icons text-[14px]">bookmark</span>错词本</button>';
       h += '<button type="button" data-act="mine-history" data-id="' + esc(v.id) + '" class="flex items-center gap-0.5 rounded-lg bg-[#E8F0EC] px-2.5 py-1.5 text-[11px] font-semibold text-[#6B4FA0] transition active:scale-95"><span class="material-icons text-[14px]">insights</span>历史</button>';
       h += '</div></div>';
@@ -571,7 +599,7 @@
         g.items.forEach(function (w) {
           var d = dictFor(v.id, w.unitId, w.word);
           h += '<div class="flex items-center justify-between rounded-2xl border border-[#E7E2DA] bg-white px-4 py-3">';
-          h += '<div class="min-w-0 flex-1"><div class="flex items-center gap-2">' + (d && d.emoji ? '<span class="text-[20px] leading-none" aria-hidden="true">' + d.emoji + '</span>' : '') + '<p class="truncate text-[15px] font-bold text-[#1F2933]">' + esc(w.word) + '</p>' + (w.wrongCount > 1 ? '<span class="rounded-full bg-[#FBF3EC] px-1.5 py-0.5 text-[10px] font-semibold text-[#C2703D]">错 ' + w.wrongCount + ' 次</span>' : '') + '</div>';
+          h += '<div class="min-w-0 flex-1"><div class="flex items-center gap-2">' + (d && d.emoji ? '<span class="text-[20px] leading-none" aria-hidden="true">' + d.emoji + '</span>' : '') + '<p class="truncate text-[15px] font-bold text-[#1F2933]">' + esc(w.word) + '</p>' + (isCore(findWordObj(v, w.word)) ? coreBadge() : '') + (w.wrongCount > 1 ? '<span class="rounded-full bg-[#FBF3EC] px-1.5 py-0.5 text-[10px] font-semibold text-[#C2703D]">错 ' + w.wrongCount + ' 次</span>' : '') + '</div>';
           h += '<p class="mt-0.5 truncate text-[12px] text-[#8A8378]">' + esc(w.zh) + '</p></div>';
           h += '<div class="flex shrink-0 items-center gap-1.5">';
           h += '<button type="button" data-act="speak" data-word="' + esc(w.word) + '" class="flex h-8 w-8 items-center justify-center rounded-full bg-[#F4F1EA] text-[#1F2933] transition active:scale-90" aria-label="播放发音"><span class="material-icons text-[18px]">volume_up</span></button>';
@@ -699,16 +727,16 @@
         if (!v3 || !first) body = renderEmpty('go-hub');
         else if (q.name === 'unitDictation') {
           var u3 = getUnit(v3.id, q.unitId);
-          body = u3 ? renderDictation(v3, u3, u3.words, 'unit', u3.name + ' 听写', null) : renderEmpty('go-hub');
+          body = !u3 ? renderEmpty('go-hub') : (filterCore(u3.words).length ? renderDictation(v3, u3, filterCore(u3.words), 'unit', u3.name + ' 听写', null) : renderNoCore());
         } else if (q.name === 'volumeDictation') {
-          var words = v3.units.reduce(function (a, u) { return a.concat(u.words); }, []);
-          body = words.length === 0 ? renderEmpty('go-hub') : renderDictation(v3, first, words, 'volume', '全册单词听写', unitIdMap(v3));
+          var words = filterCore(v3.units.reduce(function (a, u) { return a.concat(u.words); }, []));
+          body = words.length === 0 ? renderNoCore() : renderDictation(v3, first, words, 'volume', '全册单词听写', unitIdMap(v3));
         } else if (q.name === 'unitQuiz') {
           var u4 = getUnit(v3.id, q.unitId);
-          body = u4 ? renderQuiz(v3, u4, u4.words, 'unit', u4.name + ' 测验', null) : renderEmpty('go-hub');
+          body = !u4 ? renderEmpty('go-hub') : (filterCore(u4.words).length ? renderQuiz(v3, u4, filterCore(u4.words), 'unit', u4.name + ' 测验', null) : renderNoCore());
         } else if (q.name === 'volumeQuiz') {
-          var words2 = v3.units.reduce(function (a, u) { return a.concat(u.words); }, []);
-          body = words2.length === 0 ? renderEmpty('go-hub') : renderQuiz(v3, first, words2, 'volume', '全册总测验', unitIdMap(v3));
+          var words2 = filterCore(v3.units.reduce(function (a, u) { return a.concat(u.words); }, []));
+          body = words2.length === 0 ? renderNoCore() : renderQuiz(v3, first, words2, 'volume', '全册总测验', unitIdMap(v3));
         } else if (q.name === 'wrongQuiz') {
           body = (!q.words || q.words.length === 0) ? renderEmpty('go-hub') : renderQuiz(v3, first, q.words, 'wrong', '错词复习', q.unitIds || {});
         } else body = renderEmpty('go-hub');
@@ -853,6 +881,11 @@
     var vid, uid_, u, v;
 
     switch (act) {
+      case 'core-toggle':
+        setCoreOnly(!coreOnlyOn());
+        learnState = null; quizState = null; dictState = null;
+        render();
+        break;
       case 'tab':
         state.tab = el.getAttribute('data-tab');
         if (state.tab === 'learn') learnState = null;
@@ -925,10 +958,11 @@
         if (!learnState) break;
         vid = state.learn.volumeId; uid_ = state.learn.unitId;
         v = getVolume(vid); u = getUnit(vid, uid_);
-        if (v && u) markStudied(vid, uid_, u.words[learnState.idx].en);
+        var lw = filterCore(u ? u.words : []);
+        if (v && u && lw.length > 0) markStudied(vid, uid_, lw[Math.min(learnState.idx, lw.length - 1)].en);
         learnState.learned += 1;
         learnState.revealed = false;
-        if (learnState.idx + 1 >= u.words.length) { learnState.done = true; }
+        if (learnState.idx + 1 >= lw.length) { learnState.done = true; }
         else learnState.idx += 1;
         render();
         break;
@@ -1105,10 +1139,10 @@
   function currentDictWords() {
     if (state.quiz.name === 'unitDictation') {
       var u = getUnit(state.quiz.volumeId, state.quiz.unitId);
-      return u ? u.words : [];
+      return u ? filterCore(u.words) : [];
     }
     var v = getVolume(state.quiz.volumeId);
-    return v ? v.units.reduce(function (a, x) { return a.concat(x.words); }, []) : [];
+    return v ? filterCore(v.units.reduce(function (a, x) { return a.concat(x.words); }, [])) : [];
   }
 
   /* 卡片点击不触发父级（发音按钮 stopPropagation 已处理） */
